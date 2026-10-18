@@ -279,6 +279,9 @@ function connect() {
             offCtx.fillRect(x, y, 1, 1);
 
             needsRender = true;
+
+            const s = placeSound.cloneNode();
+            s.play();
         }
 
         if (data.type === "cooldown") {
