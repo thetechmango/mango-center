@@ -140,6 +140,24 @@ let hoverY = -1;
 let lastHoverX = null;
 let lastHoverY = null;
 
+let pointerX = null;
+let pointerY = null;
+
+function updateHover() {
+    if (pointerX === null || pointerY === null) return;
+
+    const p = screenToGrid(pointerX, pointerY);
+
+    hoverX = p.x;
+    hoverY = p.y;
+
+    if (p.x >= 0 && p.x < SIZE && p.y >= 0 && p.y < SIZE) {
+        coordsDisplay.innerText = `(${p.x}, ${p.y})`;
+    } else {
+        coordsDisplay.innerText = `(-, -)`;
+    }
+}
+
 const remoteHovers = [];
 let onlineCount = 1;
 
@@ -353,10 +371,13 @@ function drawPixel(x, y, color) {
 
 
 window.onpointerleave = () => {
+    pointerX = null;
+    pointerY = null;
     hoverX = -1;
     hoverY = -1;
 
     coordsDisplay.innerText = `(-, -)`;
+    needsRender = true;
 };
 
 canvas.onpointerdown = (e) => {
@@ -446,21 +467,8 @@ window.onpointerup = () => {
 const coordsDisplay = document.getElementById("coords");
 
 window.addEventListener("pointermove", (e) => {
-    const p = screenToGrid(e.clientX, e.clientY);
-
-    hoverX = p.x;
-    hoverY = p.y;
-
-    if (
-        p.x >= 0 &&
-        p.x < SIZE &&
-        p.y >= 0 &&
-        p.y < SIZE
-    ) {
-        coordsDisplay.innerText = `(${p.x}, ${p.y})`;
-    } else {
-        coordsDisplay.innerText = `(-, -)`;
-    }
+    pointerX = e.clientX;
+    pointerY = e.clientY;
 
     if (dragging) {
         const dx = e.clientX - lastX;
@@ -477,6 +485,7 @@ window.addEventListener("pointermove", (e) => {
         lastY = e.clientY;
     }
 
+    updateHover();
     needsRender = true;
 });
 
@@ -708,8 +717,10 @@ function render(time) {
     if (keys["q"]) zoom(1 / scale, canvas.width / 2, canvas.height / 2);
 
     if (Object.values(keys).some(Boolean)) {
+        updateHover();
         needsRender = true;
     }
+
 
     const now = performance.now();
 
@@ -754,7 +765,9 @@ function render(time) {
         canvas.height
     );
 
-    ctx.imageSmoothingEnabled = false;
+    ctx.imageSmoothingEnabled = camera.zoom < 1;
+    ctx.imageSmoothingQuality = "high";
+
 
     ctx.drawImage(
         off,
