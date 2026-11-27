@@ -179,7 +179,7 @@ function connect() {
 
     updateConnectionStatus();
 
-    ws = new WebSocket("wss://ws.themango.click/mango-grid");
+    ws = new WebSocket("wss://api.themango.click/mango-grid");
     ws.binaryType = "arraybuffer";
 
     ws.onopen = () => {
