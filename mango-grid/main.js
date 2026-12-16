@@ -840,7 +840,6 @@ function render(time) {
         ctx.lineWidth = 1.5;
         ctx.strokeStyle = "#ffffff";
         ctx.stroke();
-
     }
 
     requestAnimationFrame(render);
