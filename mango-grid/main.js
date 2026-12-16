@@ -202,18 +202,6 @@ function connect() {
 
     ws.onopen = () => {
         updateConnectionStatus();
-
-        const savedAdminCode = localStorage.getItem("adminCode");
-
-        if (savedAdminCode) {
-            adminCode.value = savedAdminCode;
-
-            setTimeout(() => {
-                if (ws.readyState === WebSocket.OPEN) {
-                    submitAdminCode();
-                }
-            }, 500);
-        }
     };
 
     ws.onclose = () => {
@@ -261,7 +249,6 @@ function connect() {
         if (data.type === "auth") {
             if (data.success) {
                 isAdmin = true;
-                localStorage.setItem("adminCode", adminCode.value);
                 document.getElementById("adminPanel").style.display = "none";
             } else if (data.reason === "too_many_attempts") {
                 alert("Too many attempts");
