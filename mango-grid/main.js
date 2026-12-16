@@ -146,13 +146,18 @@ let pointerY = null;
 function updateHover() {
     if (pointerX === null || pointerY === null) return;
 
-    const p = screenToGrid(pointerX, pointerY);
+    const p = screenToWorld(pointerX, pointerY);
 
     hoverX = p.x;
     hoverY = p.y;
 
+    const coords = {
+        x: Math.floor(p.x),
+        y: Math.floor(p.y)
+    };
+
     if (p.x >= 0 && p.x < SIZE && p.y >= 0 && p.y < SIZE) {
-        coordsDisplay.innerText = `(${p.x}, ${p.y})`;
+        coordsDisplay.innerText = `(${coords.x}, ${coords.y})`;
     } else {
         coordsDisplay.innerText = `(-, -)`;
     }
@@ -775,17 +780,21 @@ function render(time) {
         hoverY >= 0 &&
         hoverY < SIZE
     ) {
-        canvas.style.cursor = "crosshair";
+        const localTx = Math.floor(hoverX);
+        const localTy = Math.floor(hoverY);
+        const localTileScreen = worldToScreen(localTx, localTy);
 
         ctx.strokeStyle = colors[selectedColor];
         ctx.lineWidth = 2;
 
         ctx.strokeRect(
-            (hoverX - camera.x) * camera.zoom,
-            (hoverY - camera.y) * camera.zoom,
+            localTileScreen.x,
+            localTileScreen.y,
             camera.zoom,
             camera.zoom
         );
+
+        canvas.style.cursor = "crosshair";
     } else {
         canvas.style.cursor = "default";
     }
@@ -807,15 +816,31 @@ function render(time) {
         const g = (h.color >> 8) & 255;
         const b = (h.color >> 16) & 255;
 
+        const tx = Math.floor(h.x);
+        const ty = Math.floor(h.y);
+
+        const tileScreen = worldToScreen(tx, ty);
+
         ctx.strokeStyle = `rgb(${r},${g},${b})`;
         ctx.lineWidth = 2;
 
         ctx.strokeRect(
-            (h.x - camera.x) * camera.zoom,
-            (h.y - camera.y) * camera.zoom,
+            tileScreen.x,
+            tileScreen.y,
             camera.zoom,
             camera.zoom
         );
+
+        const cursorScreen = worldToScreen(h.x, h.y);
+
+        ctx.beginPath();
+        ctx.arc(cursorScreen.x, cursorScreen.y, 4, 0, Math.PI * 2);
+        ctx.fillStyle = "#000000";
+        ctx.fill();
+        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = "#ffffff";
+        ctx.stroke();
+
     }
 
     requestAnimationFrame(render);
@@ -856,8 +881,8 @@ setInterval(() => {
 
     ws.send(JSON.stringify({
         type: "hover",
-        x: hoverX,
-        y: hoverY,
+        x: Math.round(hoverX * 100) / 100,
+        y: Math.round(hoverY * 100) / 100,
         color: colorPacked[selectedColor]
     }));
 }, 200);
