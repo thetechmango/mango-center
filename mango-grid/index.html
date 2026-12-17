@@ -145,6 +145,20 @@
         #adminPanel input {
             width: 120px;
         }
+        
+        #freezeBtn {
+            position: absolute;
+            bottom: 10px;
+            right: 10px;
+            z-index: 999;
+            background-color: #444;
+            color: #fff;
+            border: none;
+            border-radius: 10px;
+            padding: 10px;
+            margin: 0;
+        }
+
         #loader {
             position: absolute;
             inset: 0;
@@ -356,6 +370,7 @@
         <input id="adminCode" type="password" placeholder="admin code">
         <button id="authBtn">Auth</button>
     </div>
+    <button id="freezeBtn" style="display: none;">Freeze Grid</button>
 
     <div id="zoom-btns">
         <button id="zoomInBtn">+</button>

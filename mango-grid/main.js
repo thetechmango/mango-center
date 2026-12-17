@@ -12,6 +12,8 @@ off.height = SIZE;
 const offCtx = off.getContext("2d");
 offCtx.imageSmoothingEnabled = false;
 
+const freezeBtn = document.getElementById("freezeBtn");
+
 let needsRender = true;
 
 const keys = {};
@@ -255,6 +257,8 @@ function connect() {
             if (data.success) {
                 isAdmin = true;
                 document.getElementById("adminPanel").style.display = "none";
+                freezeBtn.style.display = "inline-block";
+                freezeBtn.textContent = frozen ? "Unfreeze Grid" : "Freeze Grid";
             } else if (data.reason === "too_many_attempts") {
                 alert("Too many attempts");
                 document.getElementById("adminPanel").style.display = "none";
@@ -328,6 +332,12 @@ function connect() {
                 addChatBubble(data.message, data.x, data.y);
             }
         }
+
+        if (data.type === "freeze") {
+            frozen = data.frozen;
+            freezeBtn.textContent = frozen ? "Unfreeze Grid" : "Freeze Grid";
+            needsRender = true
+        }
     };
 }
 
@@ -338,6 +348,7 @@ connect();
 let nextAllowedTime = Date.now() + 5000;
 
 let isAdmin = false;
+let frozen = false;
 
 const COOLDOWN_MS = 5000;
 
@@ -360,7 +371,13 @@ function drawPixel(x, y, color) {
     );
 }
 
+freezeBtn.onclick = () => {
+    if (!isAdmin || ws?.readyState !== WebSocket.OPEN) return;
 
+    ws.send(JSON.stringify({
+        type: "freeze"
+    }));
+};
 
 window.onpointerleave = () => {
     pointerX = null;
@@ -410,9 +427,12 @@ canvas.onclick = (e) => {
     if (e.button !== 0) return;
     if (didDrag) return;
 
+    if (frozen && !isAdmin) return;
+
     const now = Date.now();
 
     if (!isAdmin && now < nextAllowedTime) return;
+
 
     const p = screenToGrid(e.clientX, e.clientY);
 
@@ -775,6 +795,7 @@ function render(time) {
 
     // Local hover
     if (
+        (!frozen || isAdmin) &&
         hoverX >= 0 &&
         hoverX < SIZE &&
         hoverY >= 0 &&
@@ -816,21 +837,22 @@ function render(time) {
         const g = (h.color >> 8) & 255;
         const b = (h.color >> 16) & 255;
 
-        const tx = Math.floor(h.x);
-        const ty = Math.floor(h.y);
+        if (!frozen || h.admin) {
+            const tx = Math.floor(h.x);
+            const ty = Math.floor(h.y);
+            const tileScreen = worldToScreen(tx, ty);
 
-        const tileScreen = worldToScreen(tx, ty);
+            ctx.strokeStyle = `rgb(${r},${g},${b})`;
+            ctx.lineWidth = 2;
 
-        ctx.strokeStyle = `rgb(${r},${g},${b})`;
-        ctx.lineWidth = 2;
-
-        ctx.strokeRect(
-            tileScreen.x,
-            tileScreen.y,
-            camera.zoom,
-            camera.zoom
-        );
-
+            ctx.strokeRect(
+                tileScreen.x,
+                tileScreen.y,
+                camera.zoom,
+                camera.zoom
+            );
+        }
+        
         const cursorScreen = worldToScreen(h.x, h.y);
 
         ctx.beginPath();
@@ -838,7 +860,7 @@ function render(time) {
         ctx.fillStyle = "#000000";
         ctx.fill();
         ctx.lineWidth = 1.5;
-        ctx.strokeStyle = "#ffffff";
+        ctx.strokeStyle = h.admin ? "#00ff00" : "#ffffff";
         ctx.stroke();
     }
 
@@ -848,6 +870,12 @@ function render(time) {
 const cooldownEl = document.getElementById("cooldown");
 
 setInterval(() => {
+    if (frozen) {
+        cooldownEl.innerText = "Frozen";
+        cooldownEl.style.backgroundColor = "#909000";
+        return;
+    }
+
     const remaining = Math.max(
         0,
         nextAllowedTime - Date.now()
